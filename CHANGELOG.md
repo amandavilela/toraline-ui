@@ -17,6 +17,7 @@ Fixes found when the app Intraweb installed version 0.3.0 and compared 279 scree
 
 ### Fixed
 
+- Modal, DeleteOverlay and DiscardConfirmation: while one is open, the rest of the page has the attribute `inert`, so a screen reader can no longer read or use the page behind the dialog. Before, only `aria-modal="true"` said so, and some pairs of a screen reader and a browser ignore it. Drawer is unchanged: the page next to it stays usable. An element added to `<body>` after the dialog opened (the menu of an ActionMenu inside it) stays usable.
 - Field: the space before the mark of an optional field is inside the mark, so the mark is where Intraweb draws it (it was about 0.3 pixels to the right).
 - Field: a child that is not the control, for example a `<div>` around the control and a button, no longer receives `id`, `aria-describedby` and `aria-invalid`. Before, the `<div>` got the id of the control too, and a click on the label did not move the focus to the field. Field now finds the control inside by its id (`<Field id="x"><div><TextInput id="x" /></div></Field>`) and links the hint and the error message to it. A function as `children` still works.
 - Popover: an element inside the panel with `autoFocus` gets the focus when the panel opens. Before, the focus stayed on the button.

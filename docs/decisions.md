@@ -12,6 +12,13 @@ Format of one entry:
 - Decided by: <the person, or "agent, to be confirmed in review">
 ```
 
+## 2026-11-29 - The page behind a Modal is inert (no ticket yet)
+- Context: an accessibility review found that while a Modal, a DeleteOverlay or a DiscardConfirmation is open, a screen reader can still read and use the page behind it. Only `aria-modal="true"` said that the page is covered.
+- Decision: `shared/overlay/inert-page.ts` keeps one list of the open overlays that cover the page. When one opens, it records the other children of `<body>`. Only what was behind the newest one gets the attribute `inert`; when an overlay closes, the list is computed again, so the overlays can close in any order. `useOverlayLayer` calls it for an overlay with `containFocus` (not Drawer), and makes the page usable again before the focus goes back to the element that had it, because an inert element cannot get the focus. An element that the app made inert itself is never changed.
+- Why: a menu of an ActionMenu or the panel of a DataGrid filter inside a Modal is rendered at the end of `<body>`, after the Modal opened. It is not recorded, so it stays usable.
+- Alternatives: the native `<dialog>` element with `showModal()` (the browser makes everything outside the dialog inert, so a menu rendered in `<body>` from inside the dialog would be inert too, and every such panel would have to move inside the dialog). `aria-hidden="true"` on the page (hides it from a screen reader only, the page can still get the focus and clicks).
+- Decided by: agent, to be confirmed in review
+
 ## 2026-11-16 - The workflows name actions by a commit id and limit the token of a run; a check keeps it so (TOR-1232)
 - Context: a review of another repository of the same owner on 2026-11-16 found 6 kinds of problem in its workflows and public files. This repository is public and its workflow "Release" holds the npm token, so each kind was checked here. Found: actions named by a tag (10 lines in the 3 workflow files), 2 workflows with no `permissions:` block, 10 findings of `npm audit`, and no `SECURITY.md`. Not found: a `${{ }}` value inside the script of a `run:` step.
 - Decision (actions): the 3 workflows name each action by the full id of a commit, with the version in a comment. `check.yml` and `release.yml`: `actions/checkout` v4.4.0 and `actions/setup-node` v4.4.0. `npm-publish.yml`: `actions/checkout` v3.7.0 and `actions/setup-node` v3.9.1. Each id is the commit that the tag `v4` or `v3` pointed to on 2026-11-16 (read with `gh api repos/<owner>/<name>/git/ref/tags/<tag>`), so each workflow runs the code it ran before.

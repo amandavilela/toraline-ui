@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { tabbableElements } from "./focusable.js";
+import { makePageInert } from "./inert-page.js";
 
 /*
  * What every overlay that takes the focus shares (Modal, Drawer,
@@ -60,6 +61,8 @@ export type OverlayLayerOptions = {
  *    or to the panel. When it closes, the focus goes back to where it was.
  * 3. Escape reaches only the newest overlay.
  * 4. Tab and Shift+Tab stay inside the panel: after the last element comes the first.
+ * 5. With containFocus, the page behind is inert while the overlay is open
+ *    (see inert-page.ts).
  */
 export function useOverlayLayer({ token, panelRef, onEscape, containFocus }: OverlayLayerOptions): void {
   useEffect(() => {
@@ -72,9 +75,15 @@ export function useOverlayLayer({ token, panelRef, onEscape, containFocus }: Ove
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const panel = panelRef.current;
+    // An overlay that covers the page makes the page behind it inert. Drawer leaves the page usable.
+    const restorePage = containFocus && panel !== null ? makePageInert(panel) : undefined;
     (panel?.querySelector<HTMLElement>(`[${OVERLAY_AUTOFOCUS_ATTRIBUTE}]`) ?? panel)?.focus();
-    return () => previous?.focus();
-  }, [panelRef]);
+    return () => {
+      // First the page is usable again: an inert element cannot get the focus.
+      restorePage?.();
+      previous?.focus();
+    };
+  }, [panelRef, containFocus]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
